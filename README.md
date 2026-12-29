@@ -122,6 +122,24 @@ flowchart LR
 
 `ProductoResource` recibe las solicitudes HTTP y valida los datos de entrada mediante `ProductoDTO`. `ProductoService` aplica las reglas de negocio y gestiona las transacciones. `ProductoRepository` consulta la entidad `Producto` con Panache. Ante un producto inexistente o inactivo, `ProductoNoEncontradoMapper` convierte la excepción en una respuesta JSON con HTTP 404.
 
+## Evidencias del proyecto
+
+### Documentación interactiva con Swagger UI
+
+La API dispone de seis endpoints para registrar, consultar,
+buscar, actualizar y eliminar productos de forma lógica.
+
+![Documentación de la API REST con Swagger UI](docs/images/swagger-ui.png)
+
+### Cobertura de código con JaCoCo
+
+Las pruebas automatizadas alcanzaron el 100 % de cobertura
+de instrucciones, ramas, líneas, métodos y clases en la
+ejecución local.
+
+![Reporte de cobertura con JaCoCo](docs/images/jacoco-coverage.png)
+
+
 ## Autora
 
 [Marita Quispe Rodriguez](https://github.com/Marita-Quispe-Rodriguez) · Egresada de Ingeniería de Sistemas, Universidad Tecnológica del Perú.
