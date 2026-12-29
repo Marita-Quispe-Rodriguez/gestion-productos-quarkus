@@ -1,0 +1,25 @@
+services:
+  postgres:
+    image: postgres:18
+    container_name: postgres-productos
+    restart: unless-stopped
+
+    environment:
+      POSTGRES_DB: productos_db
+      POSTGRES_USER: quarkus
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD en .env}
+
+    ports:
+      - "127.0.0.1:5433:5432"
+
+    volumes:
+      - postgres_data:/var/lib/postgresql
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U quarkus -d productos_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  postgres_data:
