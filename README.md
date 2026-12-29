@@ -1,82 +1,127 @@
-# gestion-productos
+# Gestión de productos e inventario
 
-This project uses Quarkus, the Supersonic Subatomic Java Framework.
+API REST para registrar productos, consultar existencias y actualizar precios. Al retirar un artículo, la API conserva su registro en PostgreSQL y lo excluye del listado de productos activos.
 
-If you want to learn more about Quarkus, please visit its website: <https://quarkus.io/>.
+**Java 21 · Quarkus 4.0.2.1 · Hibernate ORM con Panache · PostgreSQL 18 · Docker Compose**
 
-## Running the application in dev mode
+[Ejecutar las pruebas](#pruebas-y-cobertura) · [Iniciar la API](#desarrollo-local) · [Consultar los endpoints](#endpoints)
 
-You can run your application in dev mode that enables live coding using:
+## Pruebas y cobertura
 
-```shell script
-./mvnw quarkus:dev
+Para probar el proyecto desde Windows se necesita Git, un JDK 21 y Docker Desktop en ejecución. El repositorio incluye Maven Wrapper. Ejecuta los comandos en PowerShell.
+
+```powershell
+git clone https://github.com/Marita-Quispe-Rodriguez/gestion-productos-quarkus.git
+Set-Location gestion-productos-quarkus
+.\mvnw.cmd clean test
 ```
 
-> **_NOTE:_**  Quarkus now ships with a Dev UI, which is available in dev mode only at <http://localhost:8080/q/dev/>.
+El perfil de pruebas inicia PostgreSQL en un contenedor temporal mediante Quarkus Dev Services y Testcontainers. Antes de cada prueba se comprueba que la conexión apunte a `productos_test`. La API de pruebas usa el puerto 8081. Puedes ejecutar las pruebas sin iniciar la base de desarrollo.
 
-## Packaging and running the application
+JUnit y REST Assured comprueban las operaciones HTTP, las validaciones y los errores. Una consulta SQL verifica que, después de eliminar un producto, la fila sigue en la tabla con `activo = false`.
 
-The application can be packaged using:
+Para abrir el informe de JaCoCo después de ejecutar las pruebas:
 
-```shell script
-./mvnw package
+```powershell
+Start-Process .\target\jacoco-report\index.html
 ```
 
-It produces the `quarkus-run.jar` file in the `target/quarkus-app/` directory.
-Be aware that it’s not an _über-jar_ as the dependencies are copied into the `target/quarkus-app/lib/` directory.
+| Métrica | Cobertura observada en la ejecución local |
+| --- | ---: |
+| Instrucciones | 208 de 208 (100 %) |
+| Ramas | 8 de 8 (100 %) |
+| Líneas | 56 de 56 (100 %) |
+| Métodos | 23 de 23 (100 %) |
+| Clases | 7 de 7 (100 %) |
 
-The application is now runnable using `java -jar target/quarkus-app/quarkus-run.jar`.
+La búsqueda por nombre ilustra la diferencia entre cubrir líneas y cubrir ramas. Omitir el parámetro activa la comprobación de valor nulo. Enviar solo espacios permite comprobar también la condición `nombre.isBlank()`. Ambos casos deben devolver HTTP 400.
 
-If you want to build an _über-jar_, execute the following command:
+## Desarrollo local
 
-```shell script
-./mvnw package -Dquarkus.package.jar.type=uber-jar
+Desde la raíz del repositorio, crea un archivo `.env` si aún no existe. Para una instalación nueva, elige una contraseña local y reemplaza el valor de ejemplo. Conserva las credenciales originales si ya tienes un volumen inicializado.
+
+```dotenv
+POSTGRES_DB=productos_db
+POSTGRES_USER=quarkus
+POSTGRES_PASSWORD=reemplazar_por_una_clave_local
 ```
 
-The application, packaged as an _über-jar_, is now runnable using `java -jar target/*-runner.jar`.
+El archivo `.env` y los respaldos `*.dump` están excluidos del control de versiones. Comprueba la configuración de Compose e inicia PostgreSQL.
 
-## Creating a native executable
-
-You can create a native executable using:
-
-```shell script
-./mvnw package -Dnative
+```powershell
+docker compose config --quiet
+docker compose up -d --wait postgres
+docker compose ps
 ```
 
-Or, if you don't have GraalVM installed, you can run the native executable build in a container using:
+La conexión de desarrollo apunta a `127.0.0.1:5433/productos_db`. El perfil de desarrollo usa `validate`, que comprueba las tablas existentes.
 
-```shell script
-./mvnw package -Dnative -Dquarkus.native.container-build=true
+**Si ya tienes la tabla de productos**, inicia la API con el comando habitual.
+
+```powershell
+.\mvnw.cmd quarkus:dev
 ```
 
-You can then execute your native executable with: `./target/gestion-productos-1.0-SNAPSHOT-runner`
+**Solo para una base local nueva y vacía**, inicia una vez con la creación de esquema habilitada para ese proceso. Si ya tienes datos, omite este paso.
 
-If you want to learn more about building native executables, please consult <https://quarkus.io/guides/maven-tooling>.
+```powershell
+.\mvnw.cmd quarkus:dev "-Dquarkus.hibernate-orm.schema-management.strategy=create"
+```
 
-## Related Guides
+Cuando la aplicación termine de iniciar, detenla con Ctrl+C y vuelve a ejecutar `.\mvnw.cmd quarkus:dev` para comprobar el esquema con la configuración habitual.
 
-- Hibernate Validator ([guide](https://quarkus.io/guides/validation)): Bean validation using Hibernate Validator and
-  Jakarta Validation annotations
-- SmallRye OpenAPI ([guide](https://quarkus.io/guides/openapi-swaggerui)): Generate OpenAPI schemas and serve Swagger UI
-  for REST API documentation
-- REST Jackson ([guide](https://quarkus.io/guides/rest#json-serialisation)): Jackson serialization support for Quarkus
-  REST. This extension is not compatible with the quarkus-resteasy extension, or any of the extensions that depend on it
-- Hibernate ORM with Panache ([guide](https://quarkus.io/guides/hibernate-orm-panache)): Simplified JPA/Hibernate data
-  access layer with active record and repository patterns
-- JDBC Driver - PostgreSQL ([guide](https://quarkus.io/guides/datasource)): Connect to the PostgreSQL database via JDBC
+- [Swagger UI](http://localhost:8082/q/swagger-ui/) permite probar los endpoints.
+- [OpenAPI](http://localhost:8082/q/openapi) expone la especificación de la API.
+- [Dev UI](http://localhost:8082/q/dev/) muestra las herramientas de desarrollo.
 
-## Provided Code
+Para finalizar la sesión, detén Quarkus con Ctrl+C y ejecuta `docker compose stop`. En Windows, detén también cualquier instancia de desarrollo antes de usar `clean` si Maven indica que el archivo JAR está ocupado.
 
-### Hibernate ORM
+## Endpoints
 
-Create your first JPA entity
+| Método | Ruta | Operación | Respuestas previstas |
+| --- | --- | --- | --- |
+| GET | `/productos` | Listar productos activos | 200 |
+| GET | `/productos/{id}` | Consultar un producto activo | 200, 404 |
+| GET | `/productos/buscar?nombre=Laptop` | Buscar por nombre | 200, 400 |
+| POST | `/productos` | Registrar un producto | 201, 400 |
+| PUT | `/productos/{id}` | Actualizar un producto | 200, 400, 404 |
+| DELETE | `/productos/{id}` | Desactivar un producto | 204, 404 |
 
-[Related guide section...](https://quarkus.io/guides/hibernate-orm)
+### Registrar y consultar un producto
 
-[Related Hibernate with Panache section...](https://quarkus.io/guides/hibernate-orm-panache)
+En Swagger UI, abre `POST /productos` y envía este JSON. El nombre es obligatorio, el precio debe ser mayor que cero y el stock puede ser cero o positivo.
 
-### REST
+```json
+{
+  "nombre": "Laptop Lenovo",
+  "descripcion": "Laptop Intel Core i7 con 16 GB de RAM",
+  "precio": 2500.00,
+  "stock": 15
+}
+```
 
-Easily start your REST Web Services
+La API responde con HTTP 201. Usa el identificador devuelto para consultar el producto en `GET /productos/{id}`. Si lo desactivas mediante `DELETE`, la API responde con HTTP 204 y una nueva consulta devuelve HTTP 404. Un identificador inexistente recibe el mismo tratamiento.
 
-[Related guide section...](https://quarkus.io/guides/getting-started-reactive#reactive-jax-rs-resources)
+Ejemplo de respuesta para un ID inexistente:
+
+```json
+{
+  "codigo": 404,
+  "mensaje": "Producto con ID 999 no encontrado"
+}
+```
+
+## Arquitectura
+
+```mermaid
+flowchart LR
+    A[ProductoResource] --> B[ProductoService]
+    B --> C[ProductoRepository]
+    C --> D[(PostgreSQL)]
+```
+
+`ProductoResource` recibe las solicitudes HTTP y valida los datos de entrada mediante `ProductoDTO`. `ProductoService` aplica las reglas de negocio y gestiona las transacciones. `ProductoRepository` consulta la entidad `Producto` con Panache. Ante un producto inexistente o inactivo, `ProductoNoEncontradoMapper` convierte la excepción en una respuesta JSON con HTTP 404.
+
+## Autora
+
+[Marita Quispe Rodriguez](https://github.com/Marita-Quispe-Rodriguez) · Egresada de Ingeniería de Sistemas, Universidad Tecnológica del Perú.
